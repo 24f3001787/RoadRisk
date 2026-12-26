@@ -1,0 +1,50 @@
+{
+  "_note": "Relative cost units per ~500 m carriageway stretch. 1 unit = one curve-sign package (about Rs 34,000 materials). Lighting is tied to the rate book (solar street lights, supply only); the other unit counts are order-of-magnitude assumptions, NOT from the rate book, and real projects (roundabouts, cameras) may cost more. inr_per_unit stays null so the app never shows rupee totals it cannot support.",
+  "inr_per_unit": null,
+  "units": {
+    "curve_signs": 1,
+    "centerline_rumble": 2,
+    "shoulder_rumble": 2,
+    "lighting": 6,
+    "ped_crossing": 4,
+    "roundabout": 25,
+    "speed_enforcement": 20
+  },
+  "reference_rates": {
+    "source": "Telangana Common Schedule of Rates 2024-25 (effective 1 June 2024), Board of Chief Engineers: Part-II Roads & Bridges p.38 'Road Safety Interventions Item Rates'; Part-III Electrical item ELEC-3.7.1 (solar street lights, p.312)",
+    "items_inr": {
+      "ACM sheet 3 mm (per sqm)": 1809,
+      "ACM sheet 4 mm (per sqm)": 2157,
+      "Prismatic retro-reflective sheeting type XI (per sqm)": 6425,
+      "Thermoplastic paint (per kg)": 120,
+      "Glass beads (per kg)": 125,
+      "AFP sheet (per sq ft)": 779,
+      "Median marker double sided (each)": 343,
+      "Delineator single-sided (each)": 1958,
+      "Delineator double-sided (each)": 2326,
+      "Road stud RPM (each)": 216,
+      "RPM drilling (each)": 59.5,
+      "RPM fixing (each)": 78,
+      "Flexible median marker, fixed (each)": 232,
+      "Standard metal delineator, fixed (each)": 1134,
+      "Solar street light 30 W, supply only (each)": 14000,
+      "Solar street light 15 W, supply only (each)": 9200
+    },
+    "not_in_rate_book": [
+      "rumble strips",
+      "crash barriers",
+      "speed cameras",
+      "solar blinkers",
+      "pedestrian crossing hardware",
+      "roundabout civil works",
+      "poles and installation for solar lights"
+    ],
+    "unit_anchor": {
+      "what": "curve-sign package for one 500 m stretch",
+      "assumptions": "8 chevron boards of 0.45 sqm (3 mm ACM + type XI sheeting) = 3.6 sqm x (1809+6425) = Rs 29,642; plus about 30 kg thermoplastic (Rs 3,600) and 3 kg glass beads (Rs 375)",
+      "materials_inr_approx": 33600,
+      "excludes": "posts, installation labour, GST, traffic management"
+    },
+    "lighting_basis": "6 units = about 14 solar lights of 30 W (35 m spacing, our assumption) x Rs 14,000 = Rs 1.96 lakh, supply only"
+  }
+}

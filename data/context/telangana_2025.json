@@ -1,0 +1,85 @@
+{
+ "_about": "Every number below was read from the MoRTH report 'Road Accidents in India 2025' (Transport Research Wing). Table/Annexure names are the report's own.",
+ "source": "Ministry of Road Transport and Highways, Road Accidents in India 2025",
+ "telangana_2025": {
+  "accidents": 27236,
+  "killed": 7687,
+  "injured": 24966,
+  "fatal_accidents": 7262,
+  "time_of_day_accidents": {
+   "06-09": 2760,
+   "09-12": 3995,
+   "12-15": 4026,
+   "15-18": 5076,
+   "18-21": 5596,
+   "21-24": 2903,
+   "00-03": 1516,
+   "03-06": 1318,
+   "unspecified": 46
+  },
+  "overspeeding": {
+   "accidents": 22945,
+   "killed": 6771
+  },
+  "national_highways": {
+   "accidents": 9655,
+   "killed": 3002
+  },
+  "state_highways": {
+   "accidents": 1976,
+   "killed": 658
+  }
+ },
+ "telangana_series": {
+  "years": [
+   2021,
+   2022,
+   2023,
+   2024,
+   2025
+  ],
+  "accidents": [
+   21315,
+   21619,
+   22903,
+   25986,
+   27236
+  ],
+  "killed": [
+   7557,
+   7559,
+   7660,
+   7949,
+   7687
+  ],
+  "nh_accidents": [
+   7214,
+   7505,
+   8103,
+   8599,
+   9655
+  ],
+  "nh_killed": [
+   2735,
+   3010,
+   3058,
+   3066,
+   3002
+  ]
+ },
+ "table_refs": {
+  "series": "Table 5.1 and 5.6",
+  "nh_series": "Table 5.5 and 5.10",
+  "time_of_day": "Annexure 42 (night = 18:00-06:00 as the report defines it)",
+  "overspeeding": "Annexure 35",
+  "road_category": "Annexure 13A / State Highway annexures"
+ },
+ "derived": {
+  "night_share": 0.4161,
+  "night_accidents": 11333,
+  "overspeeding_share_accidents": 0.8425,
+  "overspeeding_share_deaths": 0.8808,
+  "nh_share_accidents": 0.3545,
+  "nh_share_deaths": 0.3905
+ }
+}

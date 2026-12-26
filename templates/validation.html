@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}RoadRisk · Validation{% endblock %}
+{% block head %}<style>main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:12px}h2{margin:0 0 6px;font-size:16px}</style>{% endblock %}
+{% block body %}
+<main>
+<div class="warn"><b>What this page is for.</b> The brief asks teams to report accuracy honestly and show where the solution fails.
+No stretch-level crash records were publicly available, so the risk index is <b>not fitted to crashes</b> and no accuracy percentage is claimed.
+The three checks below show how much of the index rests on real data, how stable it is, and, once coordinates are added, whether it agrees with police-identified black spots.</div>
+<div class="card" id="comp">loading…</div>
+<div class="card" id="sens"></div>
+<div class="card" id="bs"></div>
+<div class="card" id="evid"><h2>Where the weights come from</h2>
+<p class="small">Rule: weight is proportional to ln(RR), where RR is how many times riskier the worst state of a factor is than its best state. Risk factors multiply (as in the AASHTO Highway Safety Manual), so log-risks add. Each RR below is a published number, except the two marked <b>judgment</b>, which we set low on purpose.
+These weights replaced our first expert guess. They were derived once from the sources and frozen. We had already seen the black-spot result of the first guess, but did not adjust the new weights to improve it (first guess: 12 of 16 spots in the top 20% fair version; derived weights: 13 of 16).</p>
+<table class="small"><tr><th>Factor</th><th>RR</th><th>Weight</th><th>First guess</th><th>Basis</th><th>Source</th></tr>
+{% for k,e in evidence.items() %}<tr><td>{{ labels[k] }}</td><td>{{ e.rr }}</td><td><b>{{ weights[k] }}</b></td><td>{{ old_weights[k] }}</td><td>{{ e.basis }}</td><td>{{ e.src }}</td></tr>{% endfor %}</table>
+<p class="small">Caveats: the RRs come mostly from US studies and compare extreme states, so they are rough. Speed uses 80 vs 60 km/h. Junction weight uses the roundabout conversion effect as the "unsafe vs best design" gap.</p></div>
+<div class="card" id="limits"><h2>Known limits</h2><ul class="small">
+<li>Weights are derived from published risk ratios (table above), not fitted to crashes. The sensitivity test shows how much the ranking moves when they change; it does not prove they are right. Two weights (pavement, road works) are judgment.</li>
+<li>Traffic volume (exposure) is not available. Busier stretches have more crashes for the same design, so rankings can under-weight busy roads.</li>
+<li>Side-road junctions are missing until the junction layer is loaded. At least 6 of the 17 NHAI black spots on NH-65 are named junctions or cross-roads (and village spots are often junctions too), which the highway-only layer cannot see.</li>
+<li>Black-spot coordinates are approximate: the articles give names only, so each was placed at the nearest highway point to the named village or junction. The error along the road can be a few hundred metres, and the IIT Hyderabad spot is the least certain.</li>
+<li>Lighting is recorded on about 13% of stretches, speed limits on about 23%. Missing values are assumed and flagged, never treated as safe.</li>
+<li>Effect sizes for fixes come from US studies (FHWA). They are ranges, and they may differ on Indian highways.</li>
+<li>Weather and rain are not modelled: no weather-by-location crash data was available.</li>
+<li>Night view re-weights visibility, curves and pedestrians by assumption; only the share of night accidents (41.6% in Telangana, 2025) is observed data.</li></ul></div>
+</main>
+{% endblock %}
+{% block script %}
+<script>
+(async()=>{
+const v=await (await fetch('/api/validation')).json(), c=v.completeness, s=v.sensitivity, b=v.blackspots;
+const pv=x=>x<0.0001?'<0.0001':String(x);
+const bars=o=>Object.entries(o).map(([k,x])=>`<tr><td>${esc(k)}</td><td style="width:50%"><div class="bar"><i style="width:${x}%"></i></div></td><td>${x}%</td></tr>`).join('');
+document.getElementById('comp').innerHTML=`<h2>1 · How much of the index rests on real data?</h2>
+<p class="small">${fmt(c.n_segments)} stretches (${fmt(c.n_rural)} rural). Average data confidence: <b>${c.mean_confidence_pct}%</b>.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div><b class="small">OpenStreetMap tags present</b><table>${bars(c.tag_coverage_pct)}</table></div>
+<div><b class="small">Index factors backed by real data</b><table>${bars(c.component_known_pct)}</table></div></div>
+<p class="small mute">Side-road junctions loaded: <b>${c.junction_data?'yes':'no'}</b> · villages/crossings loaded: <b>${c.poi_data?'yes':'no'}</b> · police crash records loaded: <b>${c.crash_data?'yes':'no'}</b></p>`;
+document.getElementById('sens').innerHTML=`<h2>2 · Does the ranking survive different weights?</h2>
+<p class="small">${s.trials} random trials: every weight scaled ×0.6–1.4 and every <i>assumed</i> value shifted ±0.25.</p>
+<table><tr><th>Measure</th><th>Median</th><th>Worst 5%</th></tr>
+<tr><td>Rank correlation with the baseline (Spearman)</td><td>${s.spearman_median}</td><td>${s.spearman_p5}</td></tr>
+<tr><td>Overlap of the top ${s.top_pct}% most-risky stretches</td><td>${Math.round(s.top_overlap_median*100)}%</td><td>${Math.round(s.top_overlap_p5*100)}%</td></tr></table>
+<p class="small mute">Reading: the overall order is stable, but which exact stretches make the top ${s.top_pct}% shifts noticeably. Use the list to decide where to <b>inspect first</b>, not as a final verdict.</p>`;
+let h;
+if(b.status==='ok'){
+ h=`<h2>3 · Do known black spots rank high?</h2><p class="small">${b.n_matched} of ${b.n_listed} listed black spots matched a stretch (within 200 m). Chance level is the share of stretches in each top band.</p>
+ <table><tr><th>Top band</th><th>Black spots inside</th><th>95% interval</th><th>By chance</th><th>p-value</th></tr>
+ ${b.tops.map(t=>`<tr><td>top ${t.top_pct}%</td><td>${t.hits}/${t.of} (${Math.round(t.rate*100)}%)</td><td>${Math.round(t.ci_low*100)}–${Math.round(t.ci_high*100)}%</td><td>${Math.round(t.chance*100)}%</td><td>${pv(t.p_value)}</td></tr>`).join('')}</table>
+ <p class="small">Median percentile of a black spot: <b>${b.median_percentile}</b> (50 = no better than random).</p>
+ ${b.unmatched.length?`<p class="small mute">Not matched (no stretch within 200 m): ${b.unmatched.map(esc).join(', ')}</p>`:''}
+ <details><summary class="small">Per-spot results</summary><table><tr><th>Black spot</th><th>Score</th><th>Percentile</th></tr>${b.matched.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.score}</td><td>${m.percentile}</td></tr>`).join('')}</table></details>
+ <p class="small mute">Small sample and spatial clustering mean the p-values are optimistic. Report the interval, not just the hit rate.</p>`;
+ const n=v.blackspots_no_peds;
+ if(n&&n.status==='ok') h+=`<div class="card" style="margin-top:8px"><b class="small">Fairness check: same test with the village/pedestrian and junction factors switched off</b>
+ <p class="small mute" style="margin:4px 0">Black-spot positions come from village locations, and the index rewards nearness to villages and junctions (village roads create junctions), so this removes that overlap.</p>
+ <table><tr><th>Top band</th><th>Black spots inside</th><th>By chance</th><th>p-value</th></tr>${n.tops.map(t=>`<tr><td>top ${t.top_pct}%</td><td>${t.hits}/${t.of}</td><td>${Math.round(t.chance*100)}%</td><td>${pv(t.p_value)}</td></tr>`).join('')}</table>
+ <p class="small">Median percentile: <b>${n.median_percentile}</b></p></div>`;
+}else{
+ h=`<h2>3 · Do known black spots rank high?</h2><div class="warn small"><b>Not run yet.</b> ${b.status==='no_coordinates'
+ ?`${b.n_listed} black spots are listed in <code>data/validation/black_spots_nh65.csv</code> but have no coordinates. Add latitude and longitude for each (right-click the place in Google Maps, copy the coordinates) and reload this page.`
+ :'No black-spot file found.'}</div>`;
+}
+document.getElementById('bs').innerHTML=h;
+})();
+</script>
+{% endblock %}

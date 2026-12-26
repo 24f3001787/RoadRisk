@@ -1,0 +1,9 @@
+{
+  "_note": "Edit this file to run the tool on another road. 'urban_centres': stretches farther than radius_km from the nearest listed centre count as rural; use [] to treat every stretch as rural. 'projection_lat': the road's average latitude.",
+  "highway_file": "data/raw/nh65.geojson",
+  "black_spots_file": "data/validation/black_spots_nh65.csv",
+  "projection_lat": 17.3,
+  "urban_centres": [
+    {"name": "Hyderabad", "lat": 17.385, "lon": 78.4867, "radius_km": 25}
+  ]
+}

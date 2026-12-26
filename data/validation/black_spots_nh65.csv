@@ -1,0 +1,23 @@
+name,lat,lon,source,note
+Chautuppal,17.25269,78.89644,hansindia,search as Choutuppal
+Pedakaparti,17.229839,79.081156,iRASTE report via user,on highway (46 m); source report not independently opened
+Chityal,17.2311,79.12918,hansindia,
+Kattangur,17.15929,79.31215,hansindia,
+Inupamula (Iynupamula),17.15730,79.45046,user via Google Maps,user's point is the village end of the road that joins NH65; snapped to nearest highway point (208 m); approximate
+Techmatla,17.16316,79.54723,hansindia,OSM spelling Tekmatla
+SV College Janagam X Road,,,hansindia,Jangaon is 55 km away: not this spot
+Eenadu Junction,,,hansindia,"candidate is Vijayawada, outside Telangana file: not used"
+Durajpalli Junction,17.1120362,79.6638482,user screenshot,map view centred on NH-65 at village edge (43 m from line); position along road approx +-200 m
+Mukundapuram,17.021906,79.873534,iRASTE report via user,"on highway (7 m); source report not independently opened; Hans India puts a ""Mukundapuram stage"" in Munagala PS limits with Akupamula, consistent with this location"
+Akupamula,17.00884,79.90357,hansindia,OSM spelling Aakupamula
+Komarabanda X Road,17.01612,79.92298,user via Google Maps,"user's point (17.017569,79.922561) snapped to nearest highway point (166 m); approximate"
+Katakammagudem,,,hansindia,"Kodad colony 0.6 km off NH65, unverified: not used"
+Mellacheruvu,,,hansindia,town is 18 km off NH65: not used
+Srirangapuram,,,hansindia,village is 8 km off NH65: not used
+Ramapuram X Road,16.95523,80.04444,hansindia,junction; OSM spelling Ramapurarm
+Nawabpet Junction,,,hansindia,"Navabpeta is in Mahbubnagar, 70 km away: not used"
+Pothireddypally Junction,17.588,78.08391,telanganatoday,OSM spelling Pothreddipalle; verify
+Spot near IIT Hyderabad,17.57984,78.12075,telanganatoday,"approximate, verify"
+Kavalampet village,17.57676,78.14169,telanganatoday,OSM spelling Koulampet; verify
+Nallabanadagudem,16.96282,80.03669,Deccan Chronicle,auto-snapped from OSM village Nallabanda Gudem (284 m from highway); near the AP border
+Narketpally,17.204157,79.186498,user via Google Maps,user's point is 60 m from NH65

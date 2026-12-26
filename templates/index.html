@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}RoadRisk · NH-65 pilot{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<style>
+.wrap{display:grid;grid-template-columns:340px 1fr 380px;gap:12px;padding:12px;height:calc(100vh - 56px)}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr;height:auto}#map{height:60vh}}
+.col{overflow:auto;display:flex;flex-direction:column;gap:10px}
+#map{border-radius:10px;border:1px solid var(--line);min-height:420px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rank{display:flex;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.rank:hover{background:rgba(11,95,165,.08)}.rank .n{font-weight:700;width:22px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.ctxgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ctxgrid b{display:block;font-size:17px}
+.int{border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px}
+</style>
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="col">
+    <div class="card">
+      <div class="ctl">
+        <label>Time of day
+          <select id="view"><option value="all">All hours</option><option value="day">Daytime</option><option value="night">Night (6 pm–6 am)</option></select></label>
+        <label><input type="checkbox" id="rural" checked> Rural only</label>
+      </div>
+      <p class="small mute" style="margin:8px 0 0">Colours are <b>relative</b> (top 10% red, next 25% orange). This is a screening index, not a crash prediction.</p>
+      <p class="small leg" style="margin:6px 0 0"><i style="background:var(--red)"></i>Highest <i style="background:var(--orange)"></i>Elevated <i style="background:var(--green)"></i>Lower</p>
+    </div>
+    <div class="card"><b>Top 20 stretches to inspect first</b>
+      <div id="ranked" class="small mute">loading…</div></div>
+    <div class="card">
+      <b>Budget planner</b>
+      <div class="ctl" style="margin-top:6px"><input id="budget" type="number" value="60" min="0" style="width:90px"> cost units
+        <button id="go">Plan</button></div>
+      <p class="small mute" id="unitnote"></p>
+      <div id="plan" class="small"></div>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <div class="col">
+    <div class="warn" id="status"></div>
+    <div class="card" id="detail"><b>Select a stretch</b><p class="small mute">Click the map or a ranked item to see why it is risky and what would help.</p></div>
+    <div class="card"><b>Telangana 2025 (MoRTH official figures)</b><div id="ctx" class="ctxgrid small" style="margin-top:6px"></div>
+      <p class="small mute" id="ctxsrc"></p></div>
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script>
+const COL={red:'#c62828',orange:'#ef8a17',green:'#2e8b57'};
+let map=L.map('map').setView([17.35,78.8],8), layer=null, hl=null, byId={};
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors (ODbL)'}).addTo(map);
+const q=()=>`view=${$('#view').value}&rural=${$('#rural').checked?1:0}`;
+const $=s=>document.querySelector(s);
+
+async function loadMap(){
+  const g=await (await fetch('/api/segments?'+q())).json();
+  if(layer) map.removeLayer(layer); byId={};
+  layer=L.geoJSON(g,{style:f=>({color:COL[f.properties.band],weight:f.properties.band==='red'?6:4,opacity:.9}),
+    onEachFeature:(f,l)=>{byId[f.properties.id]=l;l.on('click',()=>select(f.properties.id));
+      l.bindTooltip(`risk ${f.properties.score} (${f.properties.band})`,{sticky:true})}}).addTo(map);
+  if(!window._fit){map.fitBounds(layer.getBounds());window._fit=1}
+}
+async function loadRanked(){
+  const r=await (await fetch('/api/ranked?n=20&'+q())).json();
+  $('#ranked').innerHTML=r.map(x=>`<div class="rank" data-id="${x.id}" data-lat="${x.lat}" data-lon="${x.lon}">
+    <span class="n">${x.rank}</span><div><b>${esc(x.score)}</b> <span class="pill ${x.band}">${x.band}</span>
+    <div class="small">${esc(x.label)}</div><div class="small mute">${esc(x.reasons.join(' · '))} · data confidence ${Math.round(x.confidence*100)}%</div></div></div>`).join('');
+  document.querySelectorAll('.rank').forEach(e=>e.onclick=()=>{map.setView([+e.dataset.lat,+e.dataset.lon],14);select(+e.dataset.id)});
+}
+async function select(id){
+  const d=await (await fetch(`/api/segment/${id}?`+q())).json();
+  if(hl) map.removeLayer(hl);
+  if(byId[id]){hl=L.polyline(byId[id].getLatLngs(),{color:'#0b5fa5',weight:10,opacity:.45}).addTo(map)}
+  const comps=d.comps.slice().sort((a,b)=>b.points-a.points).map(c=>`
+    <div style="margin:5px 0"><div class="kv small"><span>${esc(c.label)} ${c.known?'':'<span class="mute">(assumed)</span>'}</span><b>${c.points}</b></div>
+    <div class="bar ${c.known?'':'u'}"><i style="width:${Math.min(100,c.points*4)}%"></i></div>
+    ${c.text?`<div class="small mute">${esc(c.text)}</div>`:''}</div>`).join('');
+  const rec=d.interventions.map(r=>`<div class="int"><b>${esc(r.name)}</b>
+    <div class="small">Published effect: <b>${esc(r.effect)}</b>${r.crash?' · '+esc(r.crash):''}</div>
+    <div class="small mute">${r.cost_units?`Cost ${r.cost_units} units · `:''}${esc(r.source)}</div></div>`).join('')
+    || '<p class="small mute">No rule-based intervention triggered for this stretch.</p>';
+  const obs=d.observed?`<p class="small"><b>Police records:</b> ${d.observed.crashes} crashes, ${d.observed.killed} killed here.</p>`:'';
+  $('#detail').innerHTML=`<div class="ctl"><b style="font-size:16px">Risk ${d.score}</b><span class="pill ${d.band}">${d.band}</span>
+    <span class="small mute">data confidence ${Math.round(d.confidence*100)}%</span></div>
+    <div class="small">${esc(d.label)} · ${Math.round(d.length_m)} m · <a href="${gm(d.lat,d.lon)}" target="_blank" rel="noopener">verify on map ↗</a></div>${obs}
+    <p style="margin:8px 0 2px"><b>Why this stretch?</b></p>
+    <div class="small">${d.reasons.map(r=>`• ${esc(r.text||r.label)}`).join('<br>')}</div>
+    <details style="margin-top:6px"><summary class="small">All factors</summary>${comps}</details>
+    <p style="margin:10px 0 0"><b>Suggested low-cost fixes</b></p>${rec}
+    <p class="small mute">Effect sizes are from US studies (FHWA); transfer to Indian highways is an assumption.</p>`;
+}
+async function plan(){
+  const b=$('#budget').value;
+  const p=await (await fetch(`/api/plan?budget=${b}&`+q())).json();
+  const groups={};p.items.forEach(i=>{groups[i.intervention]=(groups[i.intervention]||0)+1});
+  $('#plan').innerHTML=`<p>Spends <b>${p.spent_units}</b> of ${p.budget_units} units on <b>${p.n_items}</b> fixes across <b>${p.n_segments}</b> stretches.
+    Relative risk-index reduction on treated stretches: <b>${p.pct_of_treated_risk}%</b> (${p.pct_of_network_risk}% of the whole rural network).
+    ${p.inr!=null?`<br>≈ ₹${fmt(p.inr)}`:''}</p>
+    <table><tr><th>Fix</th><th>Count</th></tr>${Object.entries(groups).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</table>
+    <p class="mute">Costs are counted per carriageway stretch (conservative). Benefit is a relative index change, not a count of lives.</p>`;
+}
+async function init(){
+  const c=await (await fetch('/api/context')).json(), t=c.telangana, d=c.derived, s=c.data_status;
+  $('#ctx').innerHTML=[
+    [fmt(t.accidents),'accidents'],[fmt(t.killed),'deaths'],
+    [(d.night_share*100).toFixed(1)+'%','accidents 6 pm–6 am'],[(d.overspeeding_share_accidents*100).toFixed(0)+'%','involve over-speeding'],
+    [fmt(t.national_highways.killed),'deaths on National Highways'],[(d.nh_share_deaths*100).toFixed(0)+'%','of deaths on NHs']
+    ].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+  $('#ctxsrc').textContent=c.source+'. Night = 18:00–06:00 (Annexure 42); over-speeding from Annexure 35.';
+  const miss=[]; if(!s.junctions.loaded)miss.push('side-road junctions'); if(!s.pois.loaded)miss.push('villages, crossings, schools');
+  if(!s.crashes.loaded)miss.push('police crash locations');
+  $('#status').innerHTML=`<b>Data in use:</b> OpenStreetMap geometry for ${s.geometry.n_segments} stretches (${s.geometry.km} km, both carriageways).
+    ${miss.length?`<br><b>Not loaded yet:</b> ${miss.join(', ')}. Factors that depend on them are marked “assumed” and lower the confidence figure.`:'<br>All optional layers loaded.'}`;
+  $('#unitnote').textContent='1 unit = one curve-sign package (about ₹34,000 in materials at Telangana SoR 2024-25 rates, with our assumed quantities). Lighting is tied to solar-light rates; the other fixes are order-of-magnitude estimates, not from the rate book. Details: config/costs.json.';
+  await Promise.all([loadMap(),loadRanked()]); plan();
+}
+$('#view').onchange=()=>{loadMap();loadRanked();plan()};$('#rural').onchange=()=>{loadMap();loadRanked();plan()};$('#go').onclick=plan;
+init();
+</script>
+{% endblock %}

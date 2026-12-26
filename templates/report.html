@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}RoadRisk · District report{% endblock %}
+{% block head %}<style>
+main{max-width:880px;margin:0 auto;padding:16px}h2{font-size:16px;margin:18px 0 6px}
+@media print{header,.noprint{display:none}body{background:#fff;color:#000}.card{border:0;padding:0}}
+</style>{% endblock %}
+{% block body %}
+<main>
+<div class="ctl noprint" style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+ <button onclick="window.print()">Print / save as PDF</button>
+ <label class="small">View <select id="view"><option value="all">All hours</option><option value="day">Day</option><option value="night">Night</option></select></label>
+ <label class="small">Budget (units) <input id="budget" type="number" value="60" style="width:80px"></label>
+ <button onclick="run()">Refresh</button></div>
+<h1 style="font-size:20px;margin:0">NH-65 rural stretches: where to inspect and what to fix first</h1>
+<p class="small mute" id="meta"></p>
+<div class="warn small">This is a screening report from open road data. It ranks stretches by engineering risk factors; it is not a crash count. Every stretch should be confirmed by a site visit or road safety audit before spending is approved.</div>
+<h2>Top 20 stretches</h2><div id="top"></div>
+<h2>Suggested programme for the chosen budget</h2><div id="plan"></div>
+<h2>Data used and limits</h2><div id="data" class="small"></div>
+</main>
+{% endblock %}
+{% block script %}
+<script>
+async function run(){
+ const v=document.getElementById('view').value,b=document.getElementById('budget').value,qs=`view=${v}&rural=1`;
+ const [r,p,c]=await Promise.all([fetch(`/api/ranked?n=20&${qs}`).then(x=>x.json()),fetch(`/api/plan?budget=${b}&${qs}`).then(x=>x.json()),fetch('/api/context').then(x=>x.json())]);
+ document.getElementById('meta').textContent=`Generated ${new Date().toLocaleDateString('en-IN')} · view: ${v} · source geometry: OpenStreetMap contributors (ODbL)`;
+ document.getElementById('top').innerHTML=`<table><tr><th>#</th><th>Stretch</th><th>Risk</th><th>Main reasons</th><th>Confidence</th><th>Check</th></tr>`+
+  r.map(x=>`<tr><td>${x.rank}</td><td>${esc(x.label)}</td><td>${x.score}</td><td>${esc(x.reasons.join(', '))}</td><td>${Math.round(x.confidence*100)}%</td><td><a href="${gm(x.lat,x.lon)}">map</a></td></tr>`).join('')+'</table>';
+ const g={};p.items.forEach(i=>{(g[i.intervention]=g[i.intervention]||{n:0,src:i.source,eff:i.effect}).n++});
+ document.getElementById('plan').innerHTML=`<p class="small">Budget ${p.budget_units} units; spends ${p.spent_units} on ${p.n_items} fixes across ${p.n_segments} stretches; relative risk-index reduction on treated stretches ${p.pct_of_treated_risk}%.</p>
+ <table><tr><th>Fix</th><th>Count</th><th>Published effect</th><th>Source</th></tr>${Object.entries(g).map(([k,x])=>`<tr><td>${esc(k)}</td><td>${x.n}</td><td>${esc(x.eff)}</td><td>${esc(x.src)}</td></tr>`).join('')}</table>`;
+ const s=c.data_status;
+ document.getElementById('data').innerHTML=`<p>Road geometry and tags: OpenStreetMap contributors (ODbL). Context figures: ${esc(c.source)}. Fix effect sizes: US FHWA Proven Safety Countermeasures; transfer to India is assumed. Side-road junctions loaded: ${s.junctions.loaded?'yes':'no'}; villages/crossings: ${s.pois.loaded?'yes':'no'}; police crash records: ${s.crashes.loaded?'yes':'no'}. Costs are relative units, not rupees, until the state Schedule of Rates is entered.</p>`;
+}
+run();
+</script>
+{% endblock %}
